@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+asyncpg
+motor
+redis
+python-dotenv

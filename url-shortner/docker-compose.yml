@@ -1,0 +1,70 @@
+services:
+  # Load balancer
+  nginx:
+    image: nginx:latest
+    ports:
+      - "8484:80"
+    volumes:
+      - ./lb.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    networks:
+      - backend
+
+  # FastAPI application server
+  app:
+    build: ./app
+    restart: always
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_DB=urlshortener
+      - POSTGRES_USER=urluser
+      - POSTGRES_PASSWORD=urlpass
+      - MONGO_URI=mongodb://mongo:27017
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgres
+      - mongo
+      - redis
+    expose:
+      - "8000"
+    networks:
+      - backend
+
+  # PostgreSQL for key store
+  postgres:
+    image: postgres:14
+    restart: always
+    environment:
+      POSTGRES_DB: urlshortener
+      POSTGRES_USER: urluser
+      POSTGRES_PASSWORD: urlpass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  # MongoDB for URL mappings
+  mongo:
+    image: mongo:5
+    restart: always
+    volumes:
+      - mongodata:/data/db
+    networks:
+      - backend
+
+  # Redis for caching
+  redis:
+    image: redis:7
+    restart: always
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  pgdata:
+  mongodata:
